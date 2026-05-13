@@ -1,4 +1,9 @@
+using Microsoft.EntityFrameworkCore;
+using TODO_API_WEEK11.Data;
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddDbContext<TodoDbContext>(options =>
+options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+
 
 // Add services to the container.
 
