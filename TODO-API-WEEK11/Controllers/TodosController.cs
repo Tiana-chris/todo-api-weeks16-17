@@ -1,9 +1,12 @@
-﻿using System.Linq;
+﻿using Microsoft.EntityFrameworkCore;
+using System.Linq;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 using TODO_API_WEEK11.DTOs;
 using TODO_API_WEEK11.Models;
+using TODO_API_WEEK11.Data;
+using SQLitePCL;
 
 namespace TODO_API_WEEK11.Controllers
 {
@@ -11,89 +14,101 @@ namespace TODO_API_WEEK11.Controllers
     [Route("api/[controller]")]
     public class TodosController : ControllerBase
     {
-        private static List<TodoItem> todos = new List<TodoItem>();
-        private static int nextId = 1;
+        private readonly TodoDbContext _context;
+            public TodosController(TodoDbContext context)
+        {
+            _context = context;
+        }
 
         // GET ALL
         [HttpGet]
-        public ActionResult<IEnumerable<TodoResponseDto>> GetAll()
+        public async Task<ActionResult<IEnumerable<TodoResponseDto>>> GetTodos()
         {
-            var result = todos.Select(t => MapToResponse(t));
-            return Ok(result);
+            var todos = await _context.TodoItems.ToListAsync();
+
+            var response = todos.Select(t => new TodoResponseDto
+            {
+                Id = t.Id,
+                Title = t.Title ?? string.Empty,
+                Description = t.Description,
+                IsCompleted = t.IsCompleted,
+                CreatedAt = DateTime.UtcNow,
+                Priority = t.Priority ??  "Medium",
+            });
+            return Ok(response);
         }
 
         // GET BY ID
         [HttpGet("{id}")]
-        public ActionResult<TodoResponseDto> GetById(int id)
+        public async Task<ActionResult<TodoResponseDto>> GetTodo(int id)
         {
-            var todo = todos.FirstOrDefault(t => t.Id == id);
+            var todo = await _context.TodoItems.FindAsync(id);
 
             if (todo == null)
-                return NotFound(CreateError(404, "Todo not found"));
+                return NotFound();
 
-            return Ok(MapToResponse(todo));
+            return Ok(todo);
         }
 
         // CREATE
         [HttpPost]
-        public ActionResult Create(CreateTodoDto dto)
+        public async Task<ActionResult<TodoResponseDto>> CreateTodo(CreateTodoDto dto)
         {
-            if (!ModelState.IsValid)
-                return BadRequest(CreateValidationError());
-
-            if (string.IsNullOrWhiteSpace(dto.Title))
-                return BadRequest(CreateError(400, "Title cannot be empty"));
-
-            if (dto.DueDate.HasValue && dto.DueDate < DateTime.Now)
-                return BadRequest(CreateError(400, "Due date cannot be in the past"));
-
             var todo = new TodoItem
             {
-                Id = nextId++,
-                Title = dto.Title.Trim(),
+                Title = dto.Title,
                 Description = dto.Description,
-                CreatedAt = DateTime.Now,
                 DueDate = dto.DueDate,
-                Priority = dto.Priority,
+                Priority = dto.Priority ??
+                "Medium",
+                CreatedAt = DateTime.UtcNow,
                 IsCompleted = false
             };
-
-            todos.Add(todo);
-
-            return CreatedAtAction(nameof(GetById), new { id = todo.Id }, MapToResponse(todo));
+            _context.TodoItems.Add(todo);
+            await _context.SaveChangesAsync();
+            return CreatedAtAction(nameof(GetTodo), new { id = todo.Id }, todo); 
         }
+
+            
+
+           
+        
 
         // UPDATE
         [HttpPut("{id}")]
-        public ActionResult Update(int id, UpdateTodoDto dto)
+        public async Task<ActionResult> UpdateTodo(int id, UpdateTodoDto dto)
         {
-            if (!ModelState.IsValid)
-                return BadRequest(CreateValidationError());
-
-            var todo = todos.FirstOrDefault(t => t.Id == id);
+            var todo = await _context.TodoItems.FindAsync(id);
 
             if (todo == null)
-                return NotFound(CreateError(404, "Todo not found"));
+            {
+                return NotFound();
+            }
 
-            todo.Title = dto.Title.Trim();
+            todo.Title = dto.Title;
             todo.Description = dto.Description;
             todo.IsCompleted = dto.IsCompleted;
             todo.DueDate = dto.DueDate;
-            todo.Priority = dto.Priority;
+            todo.Priority = dto.Priority ??
+            "Medium";
 
-            return Ok(MapToResponse(todo));
+            await _context.SaveChangesAsync();
+            return Ok(todo);
         }
 
         // DELETE
         [HttpDelete("{id}")]
-        public ActionResult Delete(int id)
+        public async Task<ActionResult>DeleteTodo(int id)
         {
-            var todo = todos.FirstOrDefault(t => t.Id == id);
+            var todo = await _context.TodoItems.FindAsync(id);
 
             if (todo == null)
-                return NotFound(CreateError(404, "Todo not found"));
+            { 
+                return NotFound();
+            }
 
-            todos.Remove(todo);
+            _context.TodoItems.Remove(todo);
+            await _context.SaveChangesAsync();
 
             return NoContent();
         }
@@ -105,12 +120,12 @@ namespace TODO_API_WEEK11.Controllers
             return new TodoResponseDto
             {
                 Id = t.Id,
-                Title = t.Title,
+                Title = t.Title ?? string.Empty,
                 Description = t.Description,
                 IsCompleted = t.IsCompleted,
                 CreatedAt = t.CreatedAt,
                 DueDate = t.DueDate,
-                Priority = t.Priority
+                Priority = t.Priority ?? "Medium"
             };
         }
 
@@ -122,7 +137,7 @@ namespace TODO_API_WEEK11.Controllers
                 Message = "Validation failed",
                 Errors = ModelState.ToDictionary(
                     x => x.Key,
-                    x => x.Value.Errors.Select(e => e.ErrorMessage).ToArray()
+                    x => x.Value!.Errors.Select(e => e.ErrorMessage).ToArray()
                 ),
                 Timestamp = DateTime.Now
             };
