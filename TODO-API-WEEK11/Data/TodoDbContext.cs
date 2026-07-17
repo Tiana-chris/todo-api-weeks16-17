@@ -8,13 +8,31 @@ namespace TODO_API_WEEK11.Data
         {
         }
         public DbSet<TodoItem> TodoItems { get; set; }
-    
+        public DbSet<User> Users { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
 
         {
-            modelBuilder.Entity<TodoItem>().Property(t => t.CreatedAt).HasDefaultValueSql("datetime('now')");
-            modelBuilder.Entity<TodoItem>().Property(t => t.IsCompleted).HasDefaultValue(false);
-            modelBuilder.Entity<TodoItem>().Property(t => t.Priority).HasDefaultValue("Medium");
+            base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<TodoItem>()
+                .Property(t => t.CreatedAt)
+                .HasDefaultValueSql("datetime('now')");
+
+            modelBuilder.Entity<TodoItem>()
+                .Property(t => t.IsCompleted)
+                .HasDefaultValue(false);
+
+            modelBuilder.Entity<TodoItem>()
+                .Property(t => t.Priority)
+                .HasDefaultValue("Medium");
+
+            // Configure User → TodoItem relationship
+            modelBuilder.Entity<TodoItem>()
+                .HasOne(t => t.User)
+                .WithMany(u => u.TodoItems)
+                .HasForeignKey(t => t.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Net.Mail;
 namespace TODO_API_WEEK11.Models
 {
     public class TodoItem 
@@ -17,5 +18,12 @@ namespace TODO_API_WEEK11.Models
         [Required]
         [MaxLength(10)]
         public string? Priority { get; set; } // Low, Medium, High
+
+        [Required]
+        public int UserId { get; set; }
+        public User User { get; set; } = null!;
+
+        //New
+        public List<Attachment> Attachments { get; set; } = new List<Attachment>();
     }
 }
