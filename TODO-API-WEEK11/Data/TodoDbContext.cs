@@ -1,14 +1,17 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using TODO_API_WEEK11.Models;
+
 namespace TODO_API_WEEK11.Data
 {
-    public class TodoDbContext : DbContext 
+    public class TodoDbContext : IdentityDbContext<ApplicationUser, IdentityRole<int>, int>
     {
         public TodoDbContext(DbContextOptions<TodoDbContext> options) : base(options)
         {
         }
         public DbSet<TodoItem> TodoItems { get; set; }
-        public DbSet<User> Users { get; set; }
+        
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
 

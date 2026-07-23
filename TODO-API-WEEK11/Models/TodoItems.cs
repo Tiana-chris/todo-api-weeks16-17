@@ -21,7 +21,7 @@ namespace TODO_API_WEEK11.Models
 
         [Required]
         public int UserId { get; set; }
-        public User User { get; set; } = null!;
+        public ApplicationUser User { get; set; } = null!;
 
         //New
         public List<Attachment> Attachments { get; set; } = new List<Attachment>();
